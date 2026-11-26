@@ -45,6 +45,6 @@ Le schéma complet (MCD, MLD, dictionnaire de données) est dans [`02-base-de-do
 
 ## Points à valider avec l'enseignante
 
-- **Choix du système de base de données** (PostgreSQL, MySQL/MariaDB ou SQLite). Le script SQL est écrit pour PostgreSQL et indique comment l'adapter à MySQL.
-- **Stockage provisoire** : pour cette première étape, les messages sont écrits dans un fichier JSON (`backend/data/messages.json`), avec exactement les champs de la table `messages_contact`. Le jour où la base est branchée, seul `models/contact.model.js` change.
+- **Choix du système de base de données** : **SQLite** a été retenu à l'étape 3 (un simple fichier, aucun serveur à installer). À faire confirmer par l'enseignant ; passer à PostgreSQL ou MySQL ne changerait que `schema.sql` et les modèles.
+- **Stockage** : à l'étape 2 les messages étaient écrits dans un fichier JSON ; depuis l'étape 3 (voir [doc 05](05-authentification-et-programmes.md)) ils sont dans la table `messages_contact` de la base SQLite. Seul `models/contact.model.js` a changé.
 - **Mot de passe à l'inscription** : le formulaire du quiz ne demande aujourd'hui que le prénom et l'email. Il faudra ajouter un mot de passe pour que la connexion ait un sens (étape 3).

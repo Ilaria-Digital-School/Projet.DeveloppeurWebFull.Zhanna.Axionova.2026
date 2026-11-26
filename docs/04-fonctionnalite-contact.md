@@ -1,5 +1,7 @@
 # 4. Fonctionnalité : formulaire de contact
 
+> Mise à jour de l'étape 3 : cette fonctionnalité a été écrite en Node.js natif (étape 2). Elle tourne maintenant dans Express et enregistre les messages dans la table `messages_contact` de la base SQLite (voir [doc 05](05-authentification-et-programmes.md)). L'API (adresse, champs, codes de retour, validation) n'a pas changé. Nouveauté : si la personne est connectée (jeton), le message est rattaché à son compte (`utilisateur_id`).
+
 ## Ce que fait la fonctionnalité
 
 Un visiteur remplit le formulaire de `pages/contact.html` (nom, email, sujet, message). Le message est vérifié dans le navigateur, envoyé au serveur Node.js, vérifié une deuxième fois par le serveur, puis enregistré. Le visiteur voit ensuite un message de confirmation, ou des messages d'erreur précis si quelque chose ne va pas.
@@ -101,55 +103,40 @@ Par défaut, toutes les origines sont autorisées (pratique en développement). 
 
 ## Stockage des messages
 
-Les messages sont enregistrés dans `backend/data/messages.json`. Chaque message a exactement les champs de la table `messages_contact` du schéma de base de données :
-
-```json
-{
-  "id": 1,
-  "nom": "Jean Dupont",
-  "email": "jean@exemple.com",
-  "sujet": "tarif",
-  "message": "Bonjour, quels sont vos tarifs ?",
-  "statut": "nouveau",
-  "utilisateur_id": null,
-  "created_at": "2026-11-12T10:59:33.697Z"
-}
-```
-
-Deux précautions évitent de perdre des messages : les écritures sont **mises en file d'attente** (deux messages reçus en même temps ne s'écrasent pas), et le fichier est écrit **via un fichier temporaire** puis renommé (une coupure en pleine écriture ne corrompt pas le fichier existant).
-Aucune route ne permet de lire les messages : elle exposerait des données personnelles à n'importe qui. La lecture viendra avec la connexion et le rôle `admin`.
+Les messages sont enregistrés dans la table `messages_contact` (base SQLite `backend/data/power.db`) : `id`, `nom`, `email`, `sujet`, `message`, `statut` (`nouveau` au départ), `utilisateur_id` (vide pour un visiteur non connecté), `created_at`. SQLite gère lui-même les écritures simultanées.
+Aucune route ne permet de lire les messages : elle exposerait des données personnelles. Une lecture réservée aux administrateurs serait une suite logique (elle utiliserait `authentifier` + `exigerAdmin`).
 
 ## Sécurité et robustesse
 
 - Validation refaite côté serveur avec les mêmes règles que le navigateur.
-- Corps de requête limité à 10 Ko ; requêtes coupées après 10 secondes.
+- Corps de requête limité à 10 Ko.
 - Format JSON obligatoire (415 sinon).
 - Les erreurs inattendues ne renvoient jamais de détail technique au client (elles sont seulement journalisées dans la console du serveur).
 - En-têtes `X-Content-Type-Options: nosniff` et `Cache-Control: no-store`.
 
 ## Tests
 
-### Tests automatiques (25)
+### Tests automatiques
 
 ```bash
 cd backend
 npm test
 ```
 
-Ils utilisent le module de test intégré à Node (`node:test`), sans aucune bibliothèque.
+Ils utilisent le module de test intégré à Node (`node:test`). Au total la suite compte maintenant 63 tests (voir [doc 05](05-authentification-et-programmes.md)).
 
 | Fichier | Tests | Ce qui est vérifié |
 |---|---|---|
 | `tests/validators.test.js` | 10 | Données valides acceptées ; nettoyage ; noms avec accents ; refus d'un nom, d'un email ou d'un message invalide ; valeurs qui ne sont pas du texte ; tous les champs manquants signalés ensemble ; sujet |
 | `tests/contact.api.test.js` | 15 | Un vrai serveur démarre sur un port libre et reçoit de vraies requêtes : `health` ; 201 et message enregistré ; 400 (champs manquants, email et message invalides, sujet inconnu, JSON cassé, corps qui n'est pas un objet) ; rien n'est enregistré quand la requête est invalide ; 415 ; 413 ; 404 ; 405 avec `Allow` ; requête `OPTIONS` (CORS) ; en-têtes CORS aussi sur les erreurs ; 20 envois simultanés, tous enregistrés avec des identifiants différents |
 
-Les tests écrivent dans un dossier temporaire : ils ne touchent jamais à `data/messages.json`.
+Les tests utilisent une base temporaire : ils ne touchent jamais à `data/power.db`.
 
 ### Test manuel de bout en bout (à faire et à montrer)
 
 1. Lancer le backend (`cd backend && npm start`) et ouvrir `pages/contact.html` avec Live Server.
 2. Cliquer sur **ENVOYER** avec le formulaire vide : trois messages d'erreur, aucune requête (onglet Réseau des outils de développement, F12).
-3. Remplir correctement et envoyer : message vert, formulaire vidé. Vérifier que `backend/data/messages.json` contient le message.
+3. Remplir correctement et envoyer : message vert, formulaire vidé. Le message est dans la table `messages_contact`.
 4. Avec `curl`, tester une requête invalide :
    ```bash
    curl -i -X POST http://localhost:3000/api/contact \
@@ -161,7 +148,6 @@ Les tests écrivent dans un dossier temporaire : ils ne touchent jamais à `data
 
 ## Limites actuelles et suites
 
-- **Stockage provisoire** : fichier JSON en attendant la vraie base de données (schéma prêt dans `backend/database/`).
 - **Backend non hébergé** : sur le site en ligne (GitHub Pages), le formulaire affichera « Impossible de joindre le serveur » tant que le backend n'est pas hébergé et que `config.js` ne pointe pas vers son adresse.
-- **Pas de limitation du nombre d'envois** : on pourrait ajouter une limite par adresse IP pour éviter le spam.
-- **Pas de consultation des messages** : prévue avec l'authentification.
+- **Pas de limitation du nombre d'envois** sur le contact (elle existe pour l'inscription et la connexion).
+- **Pas de consultation des messages** : à ajouter côté administrateur.

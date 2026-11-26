@@ -133,8 +133,8 @@ Notation : dans chaque table, `id` est la clé primaire, et `#` marque une clé 
 - [`../backend/database/schema.sql`](../backend/database/schema.sql) : création des 7 tables, contraintes et index.
 - [`../backend/database/seed.sql`](../backend/database/seed.sql) : données initiales (3 objectifs, 3 formules, 3 programmes), reprises du contenu actuel du site.
 
-Le script est écrit pour PostgreSQL. Pour MySQL/MariaDB, remplacer `INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY` par `INTEGER AUTO_INCREMENT PRIMARY KEY`.
-Il a été exécuté dans SQLite (en adaptant seulement la ligne d'identifiant) pour vérifier que les tables se créent et que les contraintes refusent bien les données invalides (sujet inconnu, e-mail en double, objectif inexistant, dates incohérentes…). Il n'a pas été testé sur PostgreSQL ni MySQL.
+Le script est maintenant écrit pour **SQLite** (base utilisée par le projet depuis l'étape 3) et appliqué automatiquement au démarrage du serveur. Pour PostgreSQL : remplacer `INTEGER PRIMARY KEY AUTOINCREMENT` par `INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY` (MySQL : `AUTO_INCREMENT`) et adapter les dates et booléens (voir l'en-tête de `schema.sql`).
+Il est exécuté dans SQLite à chaque démarrage et par les tests, ce qui vérifie que les tables se créent et que les contraintes refusent bien les données invalides (sujet inconnu, e-mail en double, objectif inexistant, dates incohérentes…). Il n'a pas été testé sur PostgreSQL ni MySQL.
 
 ## Choix de conception
 

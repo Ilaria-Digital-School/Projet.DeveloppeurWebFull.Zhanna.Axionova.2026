@@ -1,0 +1,34 @@
+sequenceDiagram
+    autonumber
+    actor V as Visiteur
+    participant N as Navigateur (auth.js)
+    participant API as Express (/api/auth)
+    participant DB as SQLite
+
+    Note over V,DB: Inscription
+    V->>N: prénom, email, mot de passe
+    N->>N: vérification regex
+    N->>API: POST /api/auth/register
+    API->>API: validation côté serveur
+    API->>API: bcrypt : mot de passe -> empreinte
+    API->>DB: INSERT utilisateur (empreinte, role = client)
+    API->>API: création du jeton JWT (id + expiration)
+    API-->>N: 201 { token, user }
+    N->>N: jeton gardé dans localStorage
+
+    Note over V,DB: Connexion
+    V->>N: email + mot de passe
+    N->>API: POST /api/auth/login
+    API->>DB: SELECT utilisateur par email
+    API->>API: bcrypt.compare(mot de passe, empreinte)
+    alt identifiants corrects
+        API-->>N: 200 { token, user }
+    else incorrects
+        API-->>N: 401 « Email ou mot de passe incorrect »
+    end
+
+    Note over V,DB: Route protégée
+    N->>API: GET /api/auth/me + Authorization: Bearer jeton
+    API->>API: vérification de la signature et de l'expiration
+    API->>DB: SELECT utilisateur (rôle à jour)
+    API-->>N: 200 { user }  (ou 401 si jeton absent / invalide)

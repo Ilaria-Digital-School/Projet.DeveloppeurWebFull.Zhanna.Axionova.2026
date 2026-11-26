@@ -1,0 +1,28 @@
+sequenceDiagram
+    autonumber
+    actor A as Administrateur
+    participant N as Navigateur (admin.js)
+    participant MW as Middlewares Express
+    participant C as Contrôleur programmes
+    participant DB as SQLite
+
+    A->>N: ouvre pages/admin.html
+    N->>MW: GET /api/auth/me (jeton)
+    MW-->>N: user.role
+    alt role = admin
+        N->>A: affiche le formulaire
+    else autre rôle ou pas de jeton
+        N->>A: refus / redirection vers connexion
+    end
+
+    A->>N: remplit le formulaire
+    N->>N: vérification regex
+    N->>MW: POST /api/programmes + jeton
+    MW->>MW: authentifier : jeton valide ? sinon 401
+    MW->>MW: exigerAdmin : rôle admin ? sinon 403
+    MW->>C: requête autorisée
+    C->>C: validation des champs (400), slug depuis le titre
+    C->>DB: INSERT programme (created_by = admin)
+    DB-->>C: doublon de titre -> 409
+    C-->>N: 201 { programme }
+    N->>A: « Programme ajouté » + liste mise à jour

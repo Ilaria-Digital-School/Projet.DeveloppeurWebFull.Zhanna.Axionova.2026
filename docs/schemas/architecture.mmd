@@ -1,35 +1,37 @@
 flowchart LR
     subgraph FRONT["FRONTEND  (navigateur)"]
         direction TB
-        P["pages/contact.html<br/>formulaire"]
-        V["assets/js/validation.js<br/>regex + fetch"]
-        CJ["contact.js + config.js<br/>URL de l'API"]
+        P["pages HTML<br/>index · connexion · programmes<br/>programme · admin · contact"]
+        AU["auth.js<br/>jeton JWT + menu"]
+        V["validation.js<br/>regex + fetch"]
+        PR["programmes.js · programme.js<br/>admin.js"]
+        P --- AU
         P --- V
-        CJ --- V
+        P --- PR
     end
 
-    subgraph BACK["BACKEND  Node.js natif  (backend/src)"]
+    subgraph BACK["BACKEND  Node.js + Express  (backend/src)"]
         direction TB
-        S["server.js<br/>http.createServer + listen"]
-        A["app.js<br/>CORS · erreurs · 404/405"]
-        R["routes/<br/>POST /api/contact"]
-        C["controllers/<br/>contact.controller.js"]
-        U["utils/<br/>http.js · validators.js · errors.js"]
-        M["models/<br/>contact.model.js"]
-        S --> A --> R --> C
+        S["server.js + app.js<br/>CORS · limite d'envois · erreurs"]
+        R["routes/<br/>auth · programmes · objectifs · contact"]
+        MW["middlewares/<br/>authentifier (jeton) · exigerAdmin"]
+        C["controllers/"]
+        U["utils/<br/>password (bcrypt) · token (JWT) · validators"]
+        M["models/<br/>user · programme · objectif · contact"]
+        S --> R --> MW --> C
         C --> U
         C --> M
     end
 
-    DB[("STOCKAGE<br/>aujourd'hui : data/messages.json<br/>cible : base SQL (docs/schemas/mld)")]
+    DB[("SQLite<br/>data/power.db<br/>schema.sql + seed.sql")]
 
-    V == "① POST /api/contact<br/>JSON {nom, email, sujet, message}" ==> S
-    M == "② écriture" ==> DB
-    C -. "③ réponse JSON<br/>201 · 400 · 413 · 415 · 5xx" .-> V
+    V == "① requêtes JSON<br/>(+ Authorization: Bearer jeton)" ==> S
+    M == "② SQL" ==> DB
+    C -. "③ réponse JSON<br/>200 · 201 · 400 · 401 · 403 · 404 · 409 · 429" .-> V
 
     classDef front fill:#fff7e0,stroke:#c99c3a,color:#000
     classDef back fill:#eef2ff,stroke:#4f46e5,color:#000
     classDef db fill:#e8f5e9,stroke:#2e7d32,color:#000
-    class P,V,CJ front
-    class S,A,R,C,U,M back
+    class P,AU,V,PR front
+    class S,R,MW,C,U,M back
     class DB db
