@@ -2,8 +2,9 @@
 // Validation côté client par expressions régulières + envoi asynchrone (fetch).
 // Chargé sur toutes les pages qui contiennent un formulaire.
 //
-// Utilisation : ajouter data-regle="nom|email|motdepasse|message|poids|taille|age"
-// sur un champ ; le message d'erreur s'affiche juste en dessous (aria-describedby).
+// Utilisation : ajouter data-regle="nom|email|motdepasse|nouveaumotdepasse|message|poids|taille|age|
+// titre|description|contenu|duree" sur un champ ; le message d'erreur s'affiche juste en dessous
+// (aria-describedby). Le serveur revérifie TOUT : cette validation sert au confort, pas à la sécurité.
 
 var PW = (function () {
     'use strict';
@@ -25,6 +26,11 @@ var PW = (function () {
             regex: /^.{8,64}$/,
             message: 'Le mot de passe doit contenir au moins 8 caractères.'
         },
+        // Création d'un compte : plus strict que la connexion (au moins une lettre ET un chiffre)
+        nouveaumotdepasse: {
+            regex: /^(?=.*[A-Za-zÀ-ÖØ-öø-ÿ])(?=.*\d).{8,64}$/,
+            message: 'Entre 8 et 64 caractères, avec au moins une lettre et un chiffre.'
+        },
         message: {
             regex: /^[\s\S]{10,1000}$/,
             message: 'Le message doit contenir entre 10 et 1000 caractères.'
@@ -40,6 +46,23 @@ var PW = (function () {
         age: {
             regex: /^\d{2}$/,
             message: 'Indique ton âge sur 2 chiffres (exemple : 25).'
+        },
+        // Formulaire d'ajout de programme (page admin)
+        titre: {
+            regex: /^[A-Za-zÀ-ÖØ-öø-ÿ0-9][A-Za-zÀ-ÖØ-öø-ÿ0-9 '’&\/,.:()+-]{2,99}$/,
+            message: 'Entre 3 et 100 caractères (lettres, chiffres, espaces et ponctuation simple).'
+        },
+        description: {
+            regex: /^[\s\S]{10,300}$/,
+            message: 'La description doit contenir entre 10 et 300 caractères.'
+        },
+        contenu: {
+            regex: /^[\s\S]{20,3000}$/,
+            message: 'Le contenu détaillé doit contenir entre 20 et 3000 caractères.'
+        },
+        duree: {
+            regex: /^\d{1,2}$/,
+            message: 'Indique un nombre entier de semaines (exemple : 12).'
         }
     };
 
@@ -68,7 +91,8 @@ var PW = (function () {
     /** Valide un champ. Retourne true s'il est valide. */
     function validerChamp(champ) {
         var regle = REGLES[champ.dataset.regle];
-        var valeur = champ.dataset.regle === 'motdepasse' ? champ.value : champ.value.trim();
+        // Un mot de passe peut contenir des espaces : on ne le « nettoie » jamais.
+        var valeur = champ.type === 'password' ? champ.value : champ.value.trim();
         var message = '';
 
         if (champ.required && valeur === '') {
@@ -161,46 +185,70 @@ var PW = (function () {
         }
     }
 
+    /** Lit la réponse du serveur (JSON), succès comme erreur. */
+    function lireReponse(reponse) {
+        return reponse.json().then(
+            function (corps) { return { ok: reponse.ok, status: reponse.status, corps: corps }; },
+            function () { return { ok: reponse.ok, status: reponse.status, corps: null }; }
+        );
+    }
+
     /**
      * Envoi asynchrone (fetch) : la page ne se recharge pas.
-     * options.url    : adresse où envoyer les données (par défaut : l'API de démonstration)
-     * options.succes : message affiché si le serveur ne fournit pas le sien
+     * options.url               adresse où envoyer les données (par défaut : l'API de démonstration)
+     * options.succes            message affiché si le serveur ne fournit pas le sien
+     * options.inclureMotDePasse mettre true pour envoyer les champs mot de passe (connexion, inscription)
+     * options.jeton             'obligatoire' ou 'facultatif' : joint le jeton de connexion (JWT) à la requête
+     * options.transformer       fonction(donnees) -> donnees : ajuste les données avant l'envoi
+     * options.apres             fonction(corps) appelée quand le serveur répond « succès »
+     * options.surEchec          fonction(resultat) appelée quand le serveur répond une erreur
      */
     function envoyer(form, options) {
         var statut = zoneStatut(form);
         var bouton = form.querySelector('[type="submit"]');
         var donnees = {};
 
-        // On n'envoie jamais un mot de passe à l'API de démonstration.
+        // Par défaut, on n'envoie jamais un mot de passe (l'API de démonstration n'a rien à en faire).
         Array.prototype.forEach.call(form.elements, function (el) {
-            if (el.name && el.type !== 'password' && el.type !== 'submit') {
-                donnees[el.name] = el.value;
-            }
+            if (!el.name || el.type === 'submit') { return; }
+            if (el.type === 'password' && !options.inclureMotDePasse) { return; }
+            donnees[el.name] = el.value;
         });
+        if (options.transformer) { donnees = options.transformer(donnees); }
 
         statut.className = 'statut-formulaire';
         statut.textContent = 'Envoi en cours\u2026';
         if (bouton) { bouton.disabled = true; }
 
-        return fetch(options.url || ENDPOINT, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(donnees)
-        })
-            .then(function (reponse) {
-                // On lit la réponse JSON du serveur (succès comme erreur).
-                return reponse.json().then(
-                    function (corps) { return { ok: reponse.ok, status: reponse.status, corps: corps }; },
-                    function () { return { ok: reponse.ok, status: reponse.status, corps: null }; }
-                );
-            })
+        function tenter(avecJeton) {
+            var entetes = { 'Content-Type': 'application/json' };
+            if (avecJeton && window.PW_AUTH && PW_AUTH.getToken()) {
+                entetes.Authorization = 'Bearer ' + PW_AUTH.getToken();
+            }
+            return fetch(options.url || ENDPOINT, {
+                method: 'POST',
+                headers: entetes,
+                body: JSON.stringify(donnees)
+            }).then(lireReponse).then(function (resultat) {
+                // Jeton facultatif refusé (expiré...) : on oublie la session et on réessaie en simple visiteur.
+                if (resultat.status === 401 && avecJeton && options.jeton === 'facultatif') {
+                    PW_AUTH.deconnecter();
+                    return tenter(false);
+                }
+                return resultat;
+            });
+        }
+
+        return tenter(Boolean(options.jeton))
             .then(function (resultat) {
                 if (resultat.ok) {
                     statut.className = 'statut-formulaire succes';
                     statut.textContent = (resultat.corps && resultat.corps.message) || options.succes;
                     form.reset();
+                    if (options.apres) { options.apres(resultat.corps); }
                 } else {
                     afficherErreursServeur(form, statut, resultat.corps, resultat.status);
+                    if (options.surEchec) { options.surEchec(resultat); }
                 }
             })
             .catch(function () {
@@ -216,7 +264,8 @@ var PW = (function () {
     /**
      * Branche un formulaire : validation regex + envoi asynchrone.
      * @param {HTMLFormElement} form
-     * @param {{succes: string, url?: string}} options
+     * @param {{succes: string, url?: string, inclureMotDePasse?: boolean, jeton?: string,
+     *          transformer?: Function, apres?: Function, surEchec?: Function}} options
      */
     function initFormulaire(form, options) {
         if (!form) { return; }

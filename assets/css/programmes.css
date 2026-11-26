@@ -21,3 +21,33 @@
 article[id] {
     scroll-margin-top: 90px;
 }
+
+/* ---- Pages détail et administration ---- */
+.meta-programme {
+    color: #d9d9d9;
+    font-size: 0.95rem;
+}
+
+.detail-image {
+    border: 1px solid #c99c3a;
+}
+
+.texte-multiligne {
+    white-space: pre-line;
+}
+
+.alerte-page {
+    color: #ffd7d7;
+}
+
+.liste-admin {
+    padding-left: 1.2rem;
+}
+
+.liste-admin li {
+    margin-bottom: 0.6rem;
+}
+
+.liste-admin a {
+    color: #e6bf6a;
+}

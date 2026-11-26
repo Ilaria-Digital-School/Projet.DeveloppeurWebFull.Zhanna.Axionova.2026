@@ -1,11 +1,12 @@
-// index.js - quiz d'objectif (page index.html)
+// index.js - quiz d'objectif + inscription (page index.html)
 // Aucun onclick inline : écouteurs attachés ici via addEventListener().
+// Le formulaire crée un compte : POST /api/auth/register (le serveur hache le mot de passe).
 
 document.addEventListener('DOMContentLoaded', function () {
     var boutonsObjectif = document.querySelectorAll('.btn-objectif');
     var champObjectif = document.getElementById('hidden-goal-id');
     var formulaire = document.getElementById('formulaire-email');
-    var champNom = document.getElementById('champ-nom');
+    var champPrenom = document.getElementById('champ-nom');
 
     /**
      * Affiche le formulaire d'inscription et mémorise l'objectif choisi.
@@ -14,7 +15,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function choisir(id) {
         champObjectif.value = id;
         formulaire.hidden = false;
-        champNom.focus();
+        champPrenom.focus();
     }
 
     boutonsObjectif.forEach(function (bouton) {
@@ -24,6 +25,13 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     PW.initFormulaire(formulaire, {
-        succes: 'Merci ! Ton bilan offert arrive par email.'
+        url: PW_AUTH.urlApi('/api/auth/register'),
+        inclureMotDePasse: true,
+        succes: 'Compte créé, bienvenue !',
+        apres: function (corps) {
+            // Le serveur nous connecte directement : on garde le jeton puis on montre les programmes.
+            PW_AUTH.ouvrirSession(corps.data);
+            window.setTimeout(function () { window.location.href = 'pages/programmes.html'; }, 1200);
+        }
     });
 });
