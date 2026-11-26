@@ -1,16 +1,24 @@
 {
   "name": "power-website-backend",
   "version": "1.0.0",
-  "description": "Backend Node.js natif (module http, sans framework) du site Power Website",
+  "description": "Backend Node.js + Express du site Power Website (authentification JWT, programmes, contact, base SQLite)",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "create-admin": "node scripts/create-admin.js"
   },
   "license": "UNLICENSED",
   "engines": {
-    "node": ">=18"
+    "node": ">=22.13"
   },
-  "private": true
+  "private": true,
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "cors": "^2.8.6",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.5",
+    "jsonwebtoken": "^9.0.3"
+  }
 }

@@ -1,5 +1,7 @@
+const router = require('express').Router();
 const { verifierEtat } = require('../controllers/health.controller');
+const { methodesAutorisees } = require('../middlewares/erreurs.middleware');
 
-module.exports = [
-    { method: 'GET', path: '/api/health', handler: verifierEtat },
-];
+router.route('/health').get(verifierEtat).all(methodesAutorisees('GET'));
+
+module.exports = router;

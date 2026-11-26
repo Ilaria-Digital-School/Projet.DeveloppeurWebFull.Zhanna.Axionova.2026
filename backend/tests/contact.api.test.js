@@ -1,6 +1,6 @@
 // Tests d'intégration : on démarre le vrai serveur sur un port libre et on lui envoie
 // de vraies requêtes HTTP, exactement comme le fera le navigateur.
-// Les messages sont écrits dans un dossier temporaire, jamais dans data/messages.json.
+// La base de données de test est un fichier temporaire, jamais data/power.db.
 // Lancer : npm test
 
 const os = require('node:os');
@@ -9,12 +9,13 @@ const path = require('node:path');
 
 // Ces variables doivent être définies AVANT de charger le serveur (config.js les lit au chargement).
 const dossier = fs.mkdtempSync(path.join(os.tmpdir(), 'power-test-'));
-process.env.DATA_FILE = path.join(dossier, 'messages.json');
+process.env.DB_FILE = path.join(dossier, 'test.db');
 process.env.LOG_REQUESTS = 'false';
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { createServer } = require('../src/app');
+const { fermer } = require('../src/db/database');
 const ContactModel = require('../src/models/contact.model');
 
 let serveur;
@@ -28,6 +29,7 @@ test.before(async () => {
 
 test.after(async () => {
     await new Promise((resolve) => serveur.close(resolve));
+    fermer();
     fs.rmSync(dossier, { recursive: true, force: true });
 });
 

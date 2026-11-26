@@ -16,3 +16,14 @@ class HttpError extends Error {
 }
 
 module.exports = { HttpError };
+
+/** Lancée par un « model » quand une donnée existe déjà (ex. email déjà inscrit). Le contrôleur la transforme en 409. */
+class DoublonError extends Error {
+    constructor(champ) {
+        super(`Doublon : ${champ}`);
+        this.name = 'DoublonError';
+        this.champ = champ;
+    }
+}
+
+module.exports.DoublonError = DoublonError;

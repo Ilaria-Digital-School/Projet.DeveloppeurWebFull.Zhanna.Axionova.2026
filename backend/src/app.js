@@ -1,79 +1,81 @@
-// app.js - cœur du serveur : reçoit chaque requête, trouve la route, gère les erreurs.
-// Chemin d'une requête : app.js -> routes -> contrôleur -> (validation + modèle) -> réponse JSON.
+// app.js - assemble l'application Express.
+// Chemin d'une requête :
+//   cors -> (limite anti-robots) -> lecture du JSON -> route -> [vigiles : authentifier, exigerAdmin]
+//   -> contrôleur (validation + model + réponse)  ;  en cas d'erreur -> gestionErreurs.
 
-const http = require('node:http');
+const path = require('node:path');
+const express = require('express');
+const cors = require('cors');
 const config = require('./config');
-const { trouverRoute } = require('./routes');
-const { sendJson } = require('./utils/http');
-const { HttpError } = require('./utils/errors');
+const { creerRoutes } = require('./routes');
+const { creerLimiteur } = require('./middlewares/limites.middleware');
+const jsonMiddlewares = require('./middlewares/json.middleware');
+const { routeIntrouvable, gestionErreurs } = require('./middlewares/erreurs.middleware');
 
-/** En-têtes ajoutés à TOUTES les réponses (succès comme erreurs). */
-function ajouterEntetes(res) {
-    // CORS : autorise le navigateur à laisser le site appeler l'API depuis une autre adresse
-    // (ex. site sur le port 5500, API sur le port 3000).
-    res.setHeader('Access-Control-Allow-Origin', config.corsOrigin);
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    res.setHeader('Access-Control-Max-Age', '600');
-    if (config.corsOrigin !== '*') res.setHeader('Vary', 'Origin');
-    // Sécurité : le navigateur ne doit pas deviner le type du contenu, ni mettre l'API en cache.
-    res.setHeader('X-Content-Type-Options', 'nosniff');
-    res.setHeader('Cache-Control', 'no-store');
-}
+/**
+ * Crée l'application (sans la démarrer : pratique pour les tests).
+ * @param {{authRateMax?: number}} [options]
+ */
+function createApp(options = {}) {
+    const app = express();
+    app.disable('x-powered-by'); // ne pas annoncer « Express » à tout le monde
 
-/** Transforme une erreur en réponse JSON. Les erreurs inattendues ne révèlent aucun détail. */
-function repondreErreur(req, res, erreur) {
-    req.resume(); // vide le corps de requête non lu, pour libérer la connexion
-    if (res.headersSent) return res.end();
-
-    if (erreur instanceof HttpError) {
-        const corps = { success: false, message: erreur.message };
-        if (erreur.errors) corps.errors = erreur.errors;
-        return sendJson(res, erreur.status, corps);
-    }
-
-    console.error('Erreur inattendue :', erreur);
-    sendJson(res, 500, { success: false, message: 'Erreur interne du serveur.' });
-}
-
-async function traiterRequete(req, res) {
-    const debut = Date.now();
     if (config.logRequests) {
-        res.on('finish', () => {
-            console.log(`${req.method} ${req.url} -> ${res.statusCode} (${Date.now() - debut} ms)`);
+        app.use((req, res, next) => {
+            const debut = Date.now();
+            res.on('finish', () => {
+                console.log(`${req.method} ${req.originalUrl.split('?')[0]} -> ${res.statusCode} (${Date.now() - debut} ms)`);
+            });
+            next();
         });
     }
 
-    ajouterEntetes(res);
+    // ---------- API ----------
+    const api = express.Router();
 
-    try {
-        // Requête "préliminaire" envoyée automatiquement par le navigateur avant un POST
-        // venant d'une autre origine (CORS) : on répond simplement OK.
-        if (req.method === 'OPTIONS') {
-            res.writeHead(204);
-            return res.end();
-        }
+    // CORS : autorise le navigateur à laisser le site appeler l'API depuis une autre adresse
+    // (ex. site sur le port 5500, API sur le port 3000). Le jeton passe dans l'en-tête Authorization.
+    api.use(cors({
+        origin: config.corsOrigin === '*' ? '*' : config.corsOrigin.split(','),
+        methods: ['GET', 'POST', 'OPTIONS'],
+        allowedHeaders: ['Content-Type', 'Authorization'],
+        maxAge: 600,
+    }));
+    api.use((req, res, next) => {
+        res.set('X-Content-Type-Options', 'nosniff');
+        res.set('Cache-Control', 'no-store'); // les réponses de l'API ne doivent jamais être gardées en cache
+        next();
+    });
+    api.use(jsonMiddlewares);
 
-        const { pathname } = new URL(req.url, 'http://localhost');
-        const resultat = trouverRoute(req.method, pathname);
+    const max = options.authRateMax || config.authRateMax;
+    const limiteurs = {
+        inscription: creerLimiteur({ max, fenetreMs: config.authRateWindowMs }),
+        connexion: creerLimiteur({ max, fenetreMs: config.authRateWindowMs, seulementEchecs: true }),
+    };
+    api.use(creerRoutes(limiteurs));
+    app.use('/api', api);
 
-        if (resultat.status === 404) throw new HttpError(404, 'Route introuvable.');
-        if (resultat.status === 405) {
-            res.setHeader('Allow', resultat.allow);
-            throw new HttpError(405, 'Méthode non autorisée.');
-        }
-
-        await resultat.route.handler(req, res);
-    } catch (erreur) {
-        repondreErreur(req, res, erreur);
+    // ---------- Site (HTML/CSS/JS) ----------
+    // Pratique : « npm start » puis http://localhost:3000 affiche le site.
+    // On expose UNIQUEMENT index.html, pages/ et assets/ (jamais data/, src/, docs/...).
+    if (config.serveFrontend) {
+        const racine = config.frontendDir;
+        app.use('/assets', express.static(path.join(racine, 'assets')));
+        app.use('/pages', express.static(path.join(racine, 'pages')));
+        app.get('/', (req, res) => res.sendFile(path.join(racine, 'index.html')));
     }
+
+    app.use(routeIntrouvable);
+    app.use(gestionErreurs);
+    return app;
 }
 
-/** Crée le serveur HTTP (sans le démarrer : utile pour les tests). */
-function createServer() {
-    const serveur = http.createServer(traiterRequete);
+/** Crée le serveur HTTP (sans le démarrer). */
+function createServer(options) {
+    const serveur = require('node:http').createServer(createApp(options));
     serveur.requestTimeout = 10000; // une requête qui traîne plus de 10 s est coupée
     return serveur;
 }
 
-module.exports = { createServer };
+module.exports = { createApp, createServer };

@@ -1,71 +1,31 @@
-// contact.model.js - accès aux données des messages de contact.
-//
-// Pour cette première étape, les messages sont stockés dans un fichier JSON
-// (data/messages.json). La structure d'un message est la MÊME que la table
-// `messages_contact` du schéma de base de données (voir docs/base-de-donnees.md).
-// Quand la vraie base de données sera branchée, seul ce fichier changera :
-// le contrôleur continuera d'appeler create() sans rien savoir du stockage.
+// contact.model.js - accès aux messages de contact (table messages_contact).
+// Le contrôleur appelle create() sans rien savoir du stockage : seul ce fichier parle à la base.
 
-const fs = require('node:fs/promises');
-const path = require('node:path');
-const config = require('../config');
-
-// File d'attente : deux messages reçus au même instant sont écrits l'un après
-// l'autre, sinon le second écraserait le premier dans le fichier.
-let file = Promise.resolve();
-function enFile(tache) {
-    const execution = file.then(tache);
-    file = execution.catch(() => {});
-    return execution;
-}
-
-async function lireTout() {
-    try {
-        const contenu = await fs.readFile(config.dataFile, 'utf8');
-        return JSON.parse(contenu);
-    } catch (erreur) {
-        if (erreur.code === 'ENOENT') return []; // fichier pas encore créé : aucun message
-        throw erreur; // fichier illisible : on ne l'écrase surtout pas
-    }
-}
-
-async function ecrireTout(messages) {
-    await fs.mkdir(path.dirname(config.dataFile), { recursive: true });
-    // On écrit dans un fichier temporaire puis on le renomme : si le serveur
-    // s'arrête en pleine écriture, le fichier d'origine reste intact.
-    const temporaire = `${config.dataFile}.tmp`;
-    await fs.writeFile(temporaire, JSON.stringify(messages, null, 2), 'utf8');
-    await fs.rename(temporaire, config.dataFile);
-}
+const { getDb } = require('../db/database');
 
 /**
  * Enregistre un message de contact.
  * @param {{nom: string, email: string, sujet: string, message: string}} valeurs  données déjà validées
- * @returns {Promise<object>} le message enregistré (avec son id)
+ * @param {number|null} utilisateurId  id de l'utilisateur connecté, ou null pour un visiteur
+ * @returns {object} le message enregistré (avec son id)
  */
-function create(valeurs) {
-    return enFile(async () => {
-        const messages = await lireTout();
-        const id = messages.reduce((max, m) => Math.max(max, m.id), 0) + 1;
-        const enregistrement = {
-            id,
-            nom: valeurs.nom,
-            email: valeurs.email,
-            sujet: valeurs.sujet,
-            message: valeurs.message,
-            statut: 'nouveau',
-            utilisateur_id: null, // sera rempli quand les comptes utilisateurs existeront
-            created_at: new Date().toISOString(),
-        };
-        messages.push(enregistrement);
-        await ecrireTout(messages);
-        return enregistrement;
-    });
+function create(valeurs, utilisateurId = null) {
+    // Les points d'interrogation sont remplis par SQLite : jamais de texte collé dans la requête
+    // (c'est ce qui empêche les « injections SQL »).
+    const info = getDb()
+        .prepare('INSERT INTO messages_contact (nom, email, sujet, message, utilisateur_id) VALUES (?, ?, ?, ?, ?)')
+        .run(valeurs.nom, valeurs.email, valeurs.sujet, valeurs.message, utilisateurId);
+    return findById(Number(info.lastInsertRowid));
+}
+
+function findById(id) {
+    const ligne = getDb().prepare('SELECT * FROM messages_contact WHERE id = ?').get(id);
+    return ligne ? { ...ligne } : null;
 }
 
 /** Retourne tous les messages (utilisé par les tests ; aucune route ne l'expose). */
 function findAll() {
-    return enFile(lireTout);
+    return getDb().prepare('SELECT * FROM messages_contact ORDER BY id').all().map((l) => ({ ...l }));
 }
 
-module.exports = { create, findAll };
+module.exports = { create, findAll, findById };
