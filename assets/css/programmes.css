@@ -51,3 +51,72 @@ article[id] {
 .liste-admin a {
     color: #e6bf6a;
 }
+
+/* ---- Tableau de bord admin (onglets, tableaux, formulaires) ---- */
+.onglets-admin {
+    border-bottom: 1px solid #c99c3a;
+}
+
+.onglets-admin .nav-link {
+    color: #e6bf6a;
+    border: 1px solid transparent;
+}
+
+.onglets-admin .nav-link:hover,
+.onglets-admin .nav-link:focus-visible {
+    color: #fff;
+    border-color: #444 #444 #c99c3a;
+}
+
+.onglets-admin .nav-link.active {
+    background-color: #c99c3a;
+    border-color: #c99c3a;
+    color: #000;
+    font-weight: 700;
+}
+
+.tableau-admin {
+    margin-bottom: 0;
+    --bs-table-bg: #1a1a1a;
+}
+
+.tableau-admin th {
+    color: #e6bf6a;
+    white-space: nowrap;
+}
+
+.tableau-admin a {
+    color: #e6bf6a;
+}
+
+.actions-ligne {
+    display: flex;
+    gap: 0.4rem;
+    flex-wrap: wrap;
+}
+
+.boutons-formulaire {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+}
+
+.message-admin {
+    min-height: 1.5em; /* réserve la place : la page ne saute pas quand le message apparaît */
+    margin-bottom: 0.5rem;
+    font-weight: 600;
+}
+
+.message-admin.succes { color: #8fe3a2; }
+.message-admin.erreur { color: #ffb3b3; }
+
+.card-contact .aide-champ {
+    color: #b0b0b0;
+    font-weight: 400;
+    font-size: 0.85em;
+}
+
+.carte-video iframe {
+    border: 0;
+    border-radius: 8px;
+}

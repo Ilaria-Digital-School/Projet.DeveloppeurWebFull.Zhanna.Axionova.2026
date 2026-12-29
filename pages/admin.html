@@ -31,6 +31,7 @@
             <li class="nav-item"><a class="nav-link" href="accueil.html">Accueil</a></li>
             <li class="nav-item"><a class="nav-link" href="../index.html">Quiz</a></li>
             <li class="nav-item"><a class="nav-link" href="programmes.html">Programmes</a></li>
+            <li class="nav-item"><a class="nav-link" href="videos.html">Vidéos</a></li>
             <li class="nav-item"><a class="nav-link" href="accueil.html#abonnements">Abonnements</a></li>
             <li class="nav-item"><a class="nav-link" href="contact.html">Contact</a></li>
             <li class="nav-item"><a class="nav-link" href="connexion.html">Connexion</a></li>
@@ -46,7 +47,7 @@
 
 <main id="contenu-principal">
 <div class="container">
-    <h1 class="h2 text-center text-gold fw-bold mb-4">ESPACE ADMINISTRATEUR</h1>
+    <h1 class="h2 text-center text-gold fw-bold mb-4">TABLEAU DE BORD ADMINISTRATEUR</h1>
 
     <p id="admin-chargement" class="text-center" role="status">Vérification de ta session…</p>
 
@@ -55,65 +56,175 @@
         <a href="programmes.html" class="btn btn-gold">Retour aux programmes</a>
     </div>
 
-    <div id="admin-contenu" class="row g-4 justify-content-center" hidden>
-        <div class="col-lg-7">
-            <div class="card-contact p-4">
-                <h2 class="h4 text-gold mb-3">Ajouter un programme</h2>
-                <form id="formulaire-programme" novalidate>
-                    <div class="mb-3">
-                        <label class="form-label" for="champ-titre">Titre</label>
-                        <input type="text" id="champ-titre" name="titre" class="form-control" data-regle="titre" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="champ-description">Description courte (10 à 300 caractères)</label>
-                        <textarea id="champ-description" name="description" rows="2" class="form-control" data-regle="description" required></textarea>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="champ-contenu">Contenu détaillé (20 à 3000 caractères)</label>
-                        <textarea id="champ-contenu" name="contenu" rows="5" class="form-control" data-regle="contenu" required></textarea>
-                    </div>
-                    <div class="row">
-                        <div class="col-sm-6 mb-3">
-                            <label class="form-label" for="champ-duree">Durée (en semaines)</label>
-                            <input type="text" inputmode="numeric" id="champ-duree" name="duree_semaines" class="form-control" data-regle="duree" placeholder="Ex : 12" required>
-                        </div>
-                        <div class="col-sm-6 mb-3">
-                            <label class="form-label" for="champ-niveau">Niveau</label>
-                            <select id="champ-niveau" name="niveau" class="form-control" required>
-                                <option value="">Choisir un niveau</option>
-                                <option value="debutant">Débutant</option>
-                                <option value="intermediaire">Intermédiaire</option>
-                                <option value="avance">Avancé</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-sm-6 mb-3">
-                            <label class="form-label" for="champ-objectif">Objectif</label>
-                            <select id="champ-objectif" name="objectif" class="form-control" required>
-                                <option value="">Choisir un objectif</option>
-                                <option value="perte_de_poids">Perte de poids</option>
-                                <option value="renforcement_musculaire">Renforcement musculaire</option>
-                                <option value="nutrition">Nutrition</option>
-                            </select>
-                        </div>
-                        <div class="col-sm-6 mb-3">
-                            <label class="form-label" for="champ-image">Image</label>
-                            <select id="champ-image" name="image" class="form-control" required>
-                                <option value="">Choisir une image</option>
-                                <option value="volume.jpg">Musculation (volume.jpg)</option>
-                                <option value="nutrition.jpg">Nutrition (nutrition.jpg)</option>
-                                <option value="cardio.jpg">Cardio (cardio.jpg)</option>
-                            </select>
-                        </div>
-                    </div>
-                    <button type="submit" class="btn btn-gold w-100" title="Enregistrer le nouveau programme">Ajouter le programme</button>
-                </form>
+    <div id="admin-contenu" hidden>
+        <p id="admin-message" class="message-admin" role="status" aria-live="polite"></p>
+
+        <ul class="nav nav-tabs onglets-admin" id="onglets-admin" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active" id="onglet-programmes" data-bs-toggle="tab" data-bs-target="#panneau-programmes" type="button" role="tab" aria-controls="panneau-programmes" aria-selected="true">Programmes</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="onglet-utilisateurs" data-bs-toggle="tab" data-bs-target="#panneau-utilisateurs" type="button" role="tab" aria-controls="panneau-utilisateurs" aria-selected="false">Utilisateurs</button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link" id="onglet-videos" data-bs-toggle="tab" data-bs-target="#panneau-videos" type="button" role="tab" aria-controls="panneau-videos" aria-selected="false">Vidéos</button>
+            </li>
+        </ul>
+
+        <div class="tab-content pt-4">
+
+            <!-- ============ PROGRAMMES ============ -->
+            <section class="tab-pane fade show active" id="panneau-programmes" role="tabpanel" aria-labelledby="onglet-programmes" tabindex="0">
+                <h2 class="h4 text-gold mb-3">Programmes</h2>
+            <div class="table-responsive">
+                <table class="table table-dark table-striped align-middle tableau-admin">
+                    <caption class="sr-only">Liste des programmes</caption>
+                    <thead><tr><th scope="col">Titre</th><th scope="col">Objectif</th><th scope="col">Niveau</th><th scope="col">Durée</th><th scope="col">Actions</th></tr></thead>
+                    <tbody id="tableau-programmes"></tbody>
+                </table>
             </div>
-        </div>
-        <div class="col-lg-5">
-            <h2 class="h4 text-gold mb-3">Programmes existants</h2>
-            <ul id="liste-admin" class="liste-admin"></ul>
+                <div class="card-contact p-4 mt-4">
+                    <h3 class="h5 text-gold mb-3" id="titre-formulaire-programme">Ajouter un programme</h3>
+                    <form id="formulaire-programme" novalidate>
+                    <div class="mb-3">
+                        <label class="form-label" for="champ-programme-titre">Titre</label>
+                        <input type="text" id="champ-programme-titre" name="titre" class="form-control" data-regle="titre" required>
+                    </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="champ-programme-description">Description courte (10 à 300 caractères)</label>
+                            <textarea id="champ-programme-description" name="description" rows="2" class="form-control" data-regle="description" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="champ-programme-contenu">Contenu détaillé (20 à 3000 caractères)</label>
+                            <textarea id="champ-programme-contenu" name="contenu" rows="5" class="form-control" data-regle="contenu" required></textarea>
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-6 col-lg-3 mb-3">
+                                <label class="form-label" for="champ-programme-duree">Durée (semaines)</label>
+                                <input type="text" inputmode="numeric" id="champ-programme-duree" name="duree_semaines" class="form-control" data-regle="duree" placeholder="Ex : 12" required>
+                            </div>
+                            <div class="col-sm-6 col-lg-3 mb-3">
+                                <label class="form-label" for="champ-programme-niveau">Niveau</label>
+                                <select id="champ-programme-niveau" name="niveau" class="form-control" required>
+                                    <option value="">Choisir un niveau</option>
+                                    <option value="debutant">Débutant</option>
+                                    <option value="intermediaire">Intermédiaire</option>
+                                    <option value="avance">Avancé</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-6 col-lg-3 mb-3">
+                                <label class="form-label" for="champ-programme-objectif">Objectif</label>
+                                <select id="champ-programme-objectif" name="objectif" class="form-control selecteur-objectifs" required>
+                                    <option value="">Choisir un objectif</option>
+                                    <option value="perte_de_poids">Perte de poids</option>
+                                    <option value="renforcement_musculaire">Renforcement musculaire</option>
+                                    <option value="nutrition">Nutrition</option>
+                                </select>
+                            </div>
+                            <div class="col-sm-6 col-lg-3 mb-3">
+                                <label class="form-label" for="champ-programme-image">Image</label>
+                                <select id="champ-programme-image" name="image" class="form-control" required>
+                                    <option value="">Choisir une image</option>
+                                    <option value="volume.jpg">Musculation (volume.jpg)</option>
+                                    <option value="nutrition.jpg">Nutrition (nutrition.jpg)</option>
+                                    <option value="cardio.jpg">Cardio (cardio.jpg)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="boutons-formulaire">
+                            <button type="submit" class="btn btn-gold bouton-valider">Ajouter le programme</button>
+                            <button type="button" class="btn btn-outline-light bouton-annuler" hidden>Annuler la modification</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ============ UTILISATEURS ============ -->
+            <section class="tab-pane fade" id="panneau-utilisateurs" role="tabpanel" aria-labelledby="onglet-utilisateurs" tabindex="0">
+                <h2 class="h4 text-gold mb-3">Utilisateurs</h2>
+            <div class="table-responsive">
+                <table class="table table-dark table-striped align-middle tableau-admin">
+                    <caption class="sr-only">Liste des utilisateurs</caption>
+                    <thead><tr><th scope="col">Prénom</th><th scope="col">Email</th><th scope="col">Rôle</th><th scope="col">Objectif</th><th scope="col">Inscrit le</th><th scope="col">Actions</th></tr></thead>
+                    <tbody id="tableau-utilisateurs"></tbody>
+                </table>
+            </div>
+                <div class="card-contact p-4 mt-4">
+                    <h3 class="h5 text-gold mb-3" id="titre-formulaire-utilisateur">Ajouter un utilisateur</h3>
+                    <form id="formulaire-utilisateur" novalidate>
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="champ-utilisateur-prenom">Prénom</label>
+                                <input type="text" id="champ-utilisateur-prenom" name="prenom" class="form-control" data-regle="nom" autocomplete="off" required>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label" for="champ-utilisateur-email">Email</label>
+                                <input type="email" id="champ-utilisateur-email" name="email" class="form-control" data-regle="email" autocomplete="off" required>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="champ-utilisateur-role">Rôle</label>
+                                <select id="champ-utilisateur-role" name="role" class="form-control" required>
+                                    <option value="client">Client</option>
+                                    <option value="admin">Administrateur</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="champ-utilisateur-objectif">Objectif (facultatif)</label>
+                                <select id="champ-utilisateur-objectif" name="objectif" class="form-control selecteur-objectifs">
+                                    <option value="">Aucun</option>
+                                    <option value="perte_de_poids">Perte de poids</option>
+                                    <option value="renforcement_musculaire">Renforcement musculaire</option>
+                                    <option value="nutrition">Nutrition</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label" for="champ-utilisateur-motdepasse">Mot de passe <span class="aide-champ" id="aide-motdepasse">(8 caractères minimum, avec une lettre et un chiffre)</span></label>
+                                <input type="password" id="champ-utilisateur-motdepasse" name="motdepasse" class="form-control" data-regle="nouveaumotdepasse" autocomplete="new-password" required>
+                            </div>
+                        </div>
+                        <div class="boutons-formulaire">
+                            <button type="submit" class="btn btn-gold bouton-valider">Ajouter l'utilisateur</button>
+                            <button type="button" class="btn btn-outline-light bouton-annuler" hidden>Annuler la modification</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
+            <!-- ============ VIDEOS ============ -->
+            <section class="tab-pane fade" id="panneau-videos" role="tabpanel" aria-labelledby="onglet-videos" tabindex="0">
+                <h2 class="h4 text-gold mb-3">Vidéos YouTube</h2>
+            <div class="table-responsive">
+                <table class="table table-dark table-striped align-middle tableau-admin">
+                    <caption class="sr-only">Liste des vidéos</caption>
+                    <thead><tr><th scope="col">Titre</th><th scope="col">Vidéo</th><th scope="col">Description</th><th scope="col">Actions</th></tr></thead>
+                    <tbody id="tableau-videos"></tbody>
+                </table>
+            </div>
+                <div class="card-contact p-4 mt-4">
+                    <h3 class="h5 text-gold mb-3" id="titre-formulaire-video">Ajouter une vidéo</h3>
+                    <form id="formulaire-video" novalidate>
+                        <div class="mb-3">
+                            <label class="form-label" for="champ-video-titre">Titre (3 à 100 caractères)</label>
+                            <input type="text" id="champ-video-titre" name="titre" class="form-control" data-regle="titrevideo" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="champ-video-url">Adresse de la vidéo YouTube</label>
+                            <input type="text" id="champ-video-url" name="url" class="form-control" data-regle="urlyoutube" placeholder="https://www.youtube.com/watch?v=..." required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="champ-video-description">Description (facultatif, 300 caractères maximum)</label>
+                            <textarea id="champ-video-description" name="description" rows="2" class="form-control" data-regle="descriptioncourte"></textarea>
+                        </div>
+                        <div class="boutons-formulaire">
+                            <button type="submit" class="btn btn-gold bouton-valider">Ajouter la vidéo</button>
+                            <button type="button" class="btn btn-outline-light bouton-annuler" hidden>Annuler la modification</button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
         </div>
     </div>
 </div>
@@ -129,6 +240,7 @@
     <script src="../assets/js/auth.js"></script>
     <script src="../assets/js/validation.js"></script>
     <script src="../assets/js/programmes.js"></script>
+    <script src="../assets/js/videos.js"></script>
     <script src="../assets/js/admin.js"></script>
 </body>
 </html>

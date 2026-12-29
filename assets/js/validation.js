@@ -3,7 +3,7 @@
 // Chargé sur toutes les pages qui contiennent un formulaire.
 //
 // Utilisation : ajouter data-regle="nom|email|motdepasse|nouveaumotdepasse|message|poids|taille|age|
-// titre|description|contenu|duree" sur un champ ; le message d'erreur s'affiche juste en dessous
+// titre|description|contenu|duree|titrevideo|descriptioncourte|urlyoutube" sur un champ ; le message d'erreur s'affiche juste en dessous
 // (aria-describedby). Le serveur revérifie TOUT : cette validation sert au confort, pas à la sécurité.
 
 var PW = (function () {
@@ -63,6 +63,20 @@ var PW = (function () {
         duree: {
             regex: /^\d{1,2}$/,
             message: 'Indique un nombre entier de semaines (exemple : 12).'
+        },
+        // Formulaire des vidéos (page admin)
+        titrevideo: {
+            regex: /^[\s\S]{3,100}$/,
+            message: 'Le titre doit contenir entre 3 et 100 caractères.'
+        },
+        descriptioncourte: {
+            regex: /^[\s\S]{0,300}$/,
+            message: 'La description ne doit pas dépasser 300 caractères.'
+        },
+        // Adresse d'une vidéo YouTube (watch?v=, youtu.be/, embed/, shorts/) ou identifiant seul (11 caractères)
+        urlyoutube: {
+            regex: /^(?:[A-Za-z0-9_-]{11}|https?:\/\/(?:www\.|m\.)?(?:youtube\.com|youtube-nocookie\.com|youtu\.be)\/\S+)$/,
+            message: 'Colle une adresse YouTube (exemple : https://www.youtube.com/watch?v=aqz-KE-bpKQ).'
         }
     };
 
@@ -195,7 +209,9 @@ var PW = (function () {
 
     /**
      * Envoi asynchrone (fetch) : la page ne se recharge pas.
-     * options.url               adresse où envoyer les données (par défaut : l'API de démonstration)
+     * options.url               adresse où envoyer les données (par défaut : l'API de démonstration) ;
+     *                           peut être une fonction qui retourne l'adresse (ajout ou modification d'un élément)
+     * options.methode           'POST' (par défaut), 'PUT'... ; peut aussi être une fonction qui retourne la méthode
      * options.succes            message affiché si le serveur ne fournit pas le sien
      * options.inclureMotDePasse mettre true pour envoyer les champs mot de passe (connexion, inscription)
      * options.jeton             'obligatoire' ou 'facultatif' : joint le jeton de connexion (JWT) à la requête
@@ -225,8 +241,10 @@ var PW = (function () {
             if (avecJeton && window.PW_AUTH && PW_AUTH.getToken()) {
                 entetes.Authorization = 'Bearer ' + PW_AUTH.getToken();
             }
-            return fetch(options.url || ENDPOINT, {
-                method: 'POST',
+            var adresse = typeof options.url === 'function' ? options.url() : options.url;
+            var methode = typeof options.methode === 'function' ? options.methode() : options.methode;
+            return fetch(adresse || ENDPOINT, {
+                method: methode || 'POST',
                 headers: entetes,
                 body: JSON.stringify(donnees)
             }).then(lireReponse).then(function (resultat) {
@@ -264,7 +282,7 @@ var PW = (function () {
     /**
      * Branche un formulaire : validation regex + envoi asynchrone.
      * @param {HTMLFormElement} form
-     * @param {{succes: string, url?: string, inclureMotDePasse?: boolean, jeton?: string,
+     * @param {{succes: string, url?: string|Function, methode?: string|Function, inclureMotDePasse?: boolean, jeton?: string,
      *          transformer?: Function, apres?: Function, surEchec?: Function}} options
      */
     function initFormulaire(form, options) {
