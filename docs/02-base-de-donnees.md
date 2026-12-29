@@ -38,7 +38,8 @@ Fichiers sources : [`schemas/mld.mmd`](schemas/mld.mmd) (Mermaid) et [`schemas/m
 ```
 objectifs        (id, code, libelle)
 utilisateurs     (id, prenom, email, mot_de_passe_hash, role, #objectif_id, created_at)
-programmes       (id, slug, titre, description, image, #objectif_id)
+programmes       (id, slug, titre, description, contenu, image, duree_semaines, niveau, #objectif_id, #created_by, created_at)
+videos           (id, titre, description, youtube_id, #created_by, created_at)
 formules         (id, nom, prix_mensuel, description, est_populaire)
 souscriptions    (id, #utilisateur_id, #formule_id, date_debut, date_fin, statut)
 messages_contact (id, nom, email, sujet, message, statut, #utilisateur_id, created_at)
@@ -90,8 +91,23 @@ Notation : dans chaque table, `id` est la clé primaire, et `#` marque une clé 
 | `slug` | texte (80) | unique | Identifiant d'URL (`prise-de-masse`), utilisé comme ancre |
 | `titre` | texte (120) | obligatoire | |
 | `description` | texte | obligatoire | |
+| `contenu` | texte | obligatoire | Texte détaillé de la page du programme |
 | `image` | texte (255) | obligatoire | Nom du fichier image |
+| `duree_semaines` | entier | 1 à 52 | Durée du programme |
+| `niveau` | texte | `debutant`, `intermediaire` ou `avance` | |
 | `objectif_id` | entier | FK vers `objectifs`, obligatoire | Objectif visé |
+| `created_by` | entier | FK vers `utilisateurs`, facultatif | Admin qui l'a ajouté |
+
+### `videos`
+
+| Champ | Type | Contraintes | Description |
+|---|---|---|---|
+| `id` | entier | PK | |
+| `titre` | texte | obligatoire | |
+| `description` | texte | obligatoire (peut être vide) | |
+| `youtube_id` | texte (11) | unique, 11 caractères | Identifiant de la vidéo YouTube (pas l'adresse complète) |
+| `created_by` | entier | FK vers `utilisateurs`, facultatif | Admin qui l'a ajoutée |
+| `created_at` | date | automatique | |
 
 ### `formules`
 
@@ -130,7 +146,7 @@ Notation : dans chaque table, `id` est la clé primaire, et `#` marque une clé 
 
 ## Script SQL
 
-- [`../backend/database/schema.sql`](../backend/database/schema.sql) : création des 7 tables, contraintes et index.
+- [`../backend/database/schema.sql`](../backend/database/schema.sql) : création des 8 tables, contraintes et index.
 - [`../backend/database/seed.sql`](../backend/database/seed.sql) : données initiales (3 objectifs, 3 formules, 3 programmes), reprises du contenu actuel du site.
 
 Le script est maintenant écrit pour **SQLite** (base utilisée par le projet depuis l'étape 3) et appliqué automatiquement au démarrage du serveur. Pour PostgreSQL : remplacer `INTEGER PRIMARY KEY AUTOINCREMENT` par `INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY` (MySQL : `AUTO_INCREMENT`) et adapter les dates et booléens (voir l'en-tête de `schema.sql`).

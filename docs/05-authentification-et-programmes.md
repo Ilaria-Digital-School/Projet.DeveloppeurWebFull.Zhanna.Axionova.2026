@@ -93,12 +93,12 @@ Pour passer à PostgreSQL ou MySQL plus tard, seuls `schema.sql` et le dossier `
 - **E-mail déjà utilisé -> 409** : cela révèle qu'un compte existe. Compromis courant pour une bonne expérience utilisateur ; protégé en partie par la limite de tentatives.
 - **Pas de déconnexion côté serveur** : un jeton reste valable jusqu'à son expiration (2 h). Réduire `JWT_EXPIRES_IN` ou ajouter des jetons de rafraîchissement serait l'étape suivante.
 - **Images** : l'admin choisit parmi les fichiers déjà présents dans `assets/images/` (pas d'envoi de fichier).
-- **Pas de modification ni suppression** de programme : seul l'ajout était demandé.
+- La modification et la suppression des programmes (et la gestion des utilisateurs) ont été ajoutées à l'étape suivante : voir [`06-tableau-de-bord-admin-et-videos.md`](06-tableau-de-bord-admin-et-videos.md).
 - **Backend non hébergé** : le site publié sur GitHub Pages ne peut pas joindre l'API tant qu'elle n'est pas en ligne.
 
 ## 7. Tests
 
-`npm test` (dans `backend/`) lance **63 tests** :
+`npm test` (dans `backend/`) lance **63 tests** à cette étape (82 à l'étape suivante, voir doc 06) :
 
 | Fichier | Contenu |
 |---|---|

@@ -19,6 +19,7 @@ Le navigateur envoie une requête HTTP au serveur Express. La requête traverse 
 - Contact : ![Séquence contact](schemas/sequence-contact.png)
 - Inscription, connexion, route protégée : ![Séquence authentification](schemas/sequence-auth.png)
 - Ajout d'un programme par un administrateur : ![Séquence admin](schemas/sequence-admin-programme.png)
+- Gestion des utilisateurs, programmes et vidéos (consulter, modifier, supprimer) : ![Séquence CRUD](schemas/sequence-admin-crud.png)
 
 Sources et versions vectorielles : `schemas/sequence-*.mmd` et `.svg`.
 
@@ -39,12 +40,12 @@ backend/
 │   ├── app.js                assemble Express : CORS, JSON, limiteurs, routes, erreurs, fichiers du site
 │   ├── config.js             réglages et variables d'environnement
 │   ├── db/database.js        ouvre la base, applique schema.sql et seed.sql
-│   ├── routes/               auth, programmes, objectifs, contact, health
+│   ├── routes/               auth, admin, programmes, videos, objectifs, contact, health
 │   ├── middlewares/          auth (authentifier, exigerAdmin), erreurs, limites, json
 │   ├── controllers/          un contrôleur par fonctionnalité
-│   ├── models/               user, programme, objectif, contact : seul endroit où il y a du SQL
+│   ├── models/               user, programme, video, objectif, contact : seul endroit où il y a du SQL
 │   └── utils/                password (bcrypt), token (JWT), validators, errors
-└── tests/                    validators, contact.api, auth-programmes.api
+└── tests/                    validators, contact.api, auth-programmes.api, admin.api
 ```
 
 ## Rôle de chaque couche

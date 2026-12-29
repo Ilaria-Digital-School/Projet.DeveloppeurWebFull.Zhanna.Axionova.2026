@@ -1,0 +1,33 @@
+sequenceDiagram
+    autonumber
+    actor A as Administrateur
+    participant N as Navigateur (admin.js)
+    participant MW as Vigiles (authentifier + exigerAdmin)
+    participant C as Contrôleur
+    participant DB as SQLite
+
+    A->>N: ouvre l'onglet Utilisateurs (ou Programmes, Vidéos)
+    N->>MW: GET /api/admin/utilisateurs + jeton
+    MW->>C: jeton valide et rôle admin
+    C->>DB: SELECT
+    C-->>N: 200 liste (jamais les mots de passe)
+    N->>A: tableau avec boutons Modifier / Supprimer
+
+    A->>N: clic sur Modifier, change un champ, Enregistrer
+    N->>N: vérification regex
+    N->>MW: PUT /api/admin/utilisateurs/3 + jeton
+    MW->>C: autorisé
+    C->>C: validation, règles de prudence (pas son propre rôle)
+    C->>DB: UPDATE
+    C-->>N: 200 (ou 400 / 404 / 409)
+
+    A->>N: clic sur Supprimer, confirme
+    N->>MW: DELETE /api/admin/utilisateurs/3 + jeton
+    MW->>C: autorisé
+    alt c'est son propre compte
+        C-->>N: 409 refusé
+    else autre compte
+        C->>DB: DELETE
+        C-->>N: 200
+        N->>A: ligne retirée du tableau
+    end

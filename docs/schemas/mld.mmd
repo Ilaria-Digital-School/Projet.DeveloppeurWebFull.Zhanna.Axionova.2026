@@ -5,6 +5,8 @@ erDiagram
     FORMULES ||--o{ SOUSCRIPTIONS : "est souscrite"
     UTILISATEURS |o--o{ MESSAGES_CONTACT : "envoie"
     UTILISATEURS |o--o{ BILANS : "réalise"
+    UTILISATEURS |o--o{ PROGRAMMES : "ajoute"
+    UTILISATEURS |o--o{ VIDEOS : "ajoute"
 
     OBJECTIFS {
         int id PK
@@ -25,8 +27,20 @@ erDiagram
         varchar slug UK
         varchar titre
         text description
+        text contenu
         varchar image
+        int duree_semaines
+        varchar niveau "debutant, intermediaire, avance"
         int objectif_id FK
+        int created_by FK "facultatif"
+    }
+    VIDEOS {
+        int id PK
+        varchar titre
+        text description
+        varchar youtube_id UK "11 caractères"
+        int created_by FK "facultatif"
+        timestamp created_at
     }
     FORMULES {
         int id PK

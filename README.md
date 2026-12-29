@@ -1,7 +1,7 @@
 # Power Website
 
 Site de coaching sportif en ligne : quiz d'objectif, programmes, abonnements, calculateur IMC / besoins, contact et connexion.
-Le projet comprend un **frontend** (HTML, CSS, JavaScript) et un **backend** Node.js + **Express** avec une base de données **SQLite** : inscription / connexion (bcrypt + JWT), routes protégées, espace administrateur pour ajouter des programmes, affichage dynamique des programmes.
+Le projet comprend un **frontend** (HTML, CSS, JavaScript) et un **backend** Node.js + **Express** avec une base de données **SQLite** : inscription / connexion (bcrypt + JWT), routes protégées, affichage dynamique des programmes, page de vidéos YouTube et tableau de bord administrateur (gestion des utilisateurs, des programmes et des vidéos : ajouter, modifier, supprimer, consulter).
 
 **Site en ligne : _à compléter avec l'URL de déploiement_**
 
@@ -33,26 +33,27 @@ La base de données (`backend/data/power.db`) est créée toute seule au premier
 > Si le serveur est éteint, les pages affichent un message clair ; `programmes.html` garde ses 3 cartes de secours.
 
 ### Parcours à tester
-
 1. `index.html` : choisir un objectif, s'inscrire (mot de passe : 8 caractères minimum avec une lettre et un chiffre) -> redirection vers les programmes.
 2. `pages/programmes.html` : les cartes viennent de la base ; « DÉCOUVRIR » ouvre le détail.
 3. Se déconnecter (menu), puis se connecter avec le compte administrateur : un lien **Admin** apparaît -> `pages/admin.html` -> ajouter un programme.
 4. Un compte normal qui ouvre `admin.html` est refusé ; et l'API refuse aussi (`401` sans jeton, `403` pour un client).
+5. Dans **Admin**, utiliser les 3 onglets : *Programmes*, *Utilisateurs*, *Vidéos* (consulter dans le tableau, ajouter / modifier avec le formulaire, supprimer avec le bouton rouge).
+6. Ajouter une vidéo YouTube dans l'onglet *Vidéos* (coller l'adresse), puis la voir dans la page **Vidéos** du menu.
 
 ### Réglages du backend (facultatifs)
 
 Variables d'environnement, avec leur valeur par défaut :
 
-| Variable         | Défaut                           | Rôle                                                                                                                                             |
-| ---------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `PORT`           | `3000`                           | Port d'écoute du serveur                                                                                                                         |
-| `JWT_SECRET`     | clé aléatoire à chaque démarrage | Clé secrète qui signe les jetons. **Obligatoire en production** (32 caractères minimum). Ne jamais l'écrire dans le code ni la mettre sur GitHub |
-| `JWT_EXPIRES_IN` | `2h`                             | Durée de validité d'une connexion                                                                                                                |
-| `BCRYPT_ROUNDS`  | `12`                             | Coût du hachage des mots de passe                                                                                                                |
-| `CORS_ORIGIN`    | `*`                              | Adresse du site autorisée à appeler l'API (à restreindre en production)                                                                          |
-| `DB_FILE`        | `backend/data/power.db`          | Fichier de la base SQLite                                                                                                                        |
-| `AUTH_RATE_MAX`  | `10`                             | Tentatives autorisées par 15 min et par adresse IP (inscription / connexion)                                                                     |
-| `LOG_REQUESTS`   | activé                           | Mettre `false` pour désactiver les logs                                                                                                          |
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `PORT` | `3000` | Port d'écoute du serveur |
+| `JWT_SECRET` | clé aléatoire à chaque démarrage | Clé secrète qui signe les jetons. **Obligatoire en production** (32 caractères minimum). Ne jamais l'écrire dans le code ni la mettre sur GitHub |
+| `JWT_EXPIRES_IN` | `2h` | Durée de validité d'une connexion |
+| `BCRYPT_ROUNDS` | `12` | Coût du hachage des mots de passe |
+| `CORS_ORIGIN` | `*` | Adresse du site autorisée à appeler l'API (à restreindre en production) |
+| `DB_FILE` | `backend/data/power.db` | Fichier de la base SQLite |
+| `AUTH_RATE_MAX` | `10` | Tentatives autorisées par 15 min et par adresse IP (inscription / connexion) |
+| `LOG_REQUESTS` | activé | Mettre `false` pour désactiver les logs |
 
 Exemple : `PORT=4000 npm start` (Windows PowerShell : `$env:PORT=4000; npm start`). Si le port change, mettre à jour `assets/js/config.js`.
 
@@ -63,21 +64,25 @@ cd backend
 npm test
 ```
 
-63 tests automatiques : validation, API du contact, authentification (bcrypt, JWT falsifié / expiré), routes protégées, programmes, limite de tentatives. Détail dans [`docs/05-authentification-et-programmes.md`](docs/05-authentification-et-programmes.md).
+82 tests automatiques : validation, API du contact, authentification (bcrypt, JWT falsifié / expiré), routes protégées, programmes, tableau de bord admin (droits, règles de prudence, vidéos YouTube), limite de tentatives. Détail dans [`docs/05-authentification-et-programmes.md`](docs/05-authentification-et-programmes.md) et [`docs/06-tableau-de-bord-admin-et-videos.md`](docs/06-tableau-de-bord-admin-et-videos.md).
 
 ## API
 
-| Route                      | Accès                     | Rôle                                               |
-| -------------------------- | ------------------------- | -------------------------------------------------- |
-| `POST /api/auth/register`  | public                    | Créer un compte (rôle `client`) ; renvoie un jeton |
-| `POST /api/auth/login`     | public                    | Se connecter ; renvoie un jeton                    |
-| `GET /api/auth/me`         | connecté                  | Profil de la personne connectée                    |
-| `GET /api/programmes`      | public                    | Liste des programmes                               |
-| `GET /api/programmes/:ref` | public                    | Détail (numéro ou slug)                            |
-| `POST /api/programmes`     | **administrateur**        | Ajouter un programme                               |
-| `GET /api/objectifs`       | public                    | Liste des objectifs                                |
-| `POST /api/contact`        | public (jeton facultatif) | Envoyer un message de contact                      |
-| `GET /api/health`          | public                    | Vérifier que le serveur tourne                     |
+| Route | Accès | Rôle |
+|---|---|---|
+| `POST /api/auth/register` | public | Créer un compte (rôle `client`) ; renvoie un jeton |
+| `POST /api/auth/login` | public | Se connecter ; renvoie un jeton |
+| `GET /api/auth/me` | connecté | Profil de la personne connectée |
+| `GET /api/programmes` | public | Liste des programmes |
+| `GET /api/programmes/:ref` | public | Détail (numéro ou slug) |
+| `POST /api/programmes` | **administrateur** | Ajouter un programme |
+| `PUT /api/programmes/:id`, `DELETE /api/programmes/:id` | **administrateur** | Modifier, supprimer un programme |
+| `GET /api/videos` | public | Liste des vidéos YouTube |
+| `POST /api/videos`, `PUT /api/videos/:id`, `DELETE /api/videos/:id` | **administrateur** | Ajouter, modifier, supprimer une vidéo |
+| `GET/POST /api/admin/utilisateurs`, `GET/PUT/DELETE /api/admin/utilisateurs/:id` | **administrateur** | Gérer les comptes |
+| `GET /api/objectifs` | public | Liste des objectifs |
+| `POST /api/contact` | public (jeton facultatif) | Envoyer un message de contact |
+| `GET /api/health` | public | Vérifier que le serveur tourne |
 
 Les routes protégées demandent l'en-tête `Authorization: Bearer <jeton>`. Détail des requêtes, réponses et codes d'erreur : [`docs/05-authentification-et-programmes.md`](docs/05-authentification-et-programmes.md) et [`docs/04-fonctionnalite-contact.md`](docs/04-fonctionnalite-contact.md).
 
@@ -85,7 +90,7 @@ Les routes protégées demandent l'en-tête `Authorization: Bearer <jeton>`. Dé
 
 ```
 index.html                Quiz d'objectif (page d'entrée)
-pages/                    accueil, programmes, programme (détail), contact, connexion, admin
+pages/                    accueil, programmes, programme (détail), videos, contact, connexion, admin (3 onglets)
 assets/
   css/                    common.css (règles partagées) + un CSS par page
   js/                     common.js, validation.js, config.js, auth.js + un JS par page
@@ -102,24 +107,24 @@ sitemap.xml, robots.txt   référencement
 
 ## Documentation
 
-| Document                                                                                         | Contenu                                                                          |
-| ------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| [`docs/01-analyse-fonctionnalites-et-donnees.md`](docs/01-analyse-fonctionnalites-et-donnees.md) | Quelles fonctionnalités ont besoin d'un serveur, quelles données                 |
-| [`docs/02-base-de-donnees.md`](docs/02-base-de-donnees.md)                                       | MCD, MLD, dictionnaire de données, script SQL                                    |
-| [`docs/03-schema-fonctionnel-backend.md`](docs/03-schema-fonctionnel-backend.md)                 | Schéma fonctionnel, structure et rôle de chaque dossier du backend               |
-| [`docs/04-fonctionnalite-contact.md`](docs/04-fonctionnalite-contact.md)                         | Fonctionnement du formulaire de contact, API, tests                              |
-| [`docs/05-authentification-et-programmes.md`](docs/05-authentification-et-programmes.md)         | bcrypt, JWT, routes protégées, espace admin, API des programmes, limites connues |
+| Document | Contenu |
+|---|---|
+| [`docs/01-analyse-fonctionnalites-et-donnees.md`](docs/01-analyse-fonctionnalites-et-donnees.md) | Quelles fonctionnalités ont besoin d'un serveur, quelles données |
+| [`docs/02-base-de-donnees.md`](docs/02-base-de-donnees.md) | MCD, MLD, dictionnaire de données, script SQL |
+| [`docs/03-schema-fonctionnel-backend.md`](docs/03-schema-fonctionnel-backend.md) | Schéma fonctionnel, structure et rôle de chaque dossier du backend |
+| [`docs/04-fonctionnalite-contact.md`](docs/04-fonctionnalite-contact.md) | Fonctionnement du formulaire de contact, API, tests |
+| [`docs/05-authentification-et-programmes.md`](docs/05-authentification-et-programmes.md) | bcrypt, JWT, routes protégées, espace admin, API des programmes, limites connues |
+| [`docs/06-tableau-de-bord-admin-et-videos.md`](docs/06-tableau-de-bord-admin-et-videos.md) | Tableau de bord à onglets (CRUD utilisateurs, programmes, vidéos), page Vidéos YouTube, sécurité |
 
 Les schémas (images et fichiers sources) sont dans [`docs/schemas/`](docs/schemas/).
 
 ## Choix techniques du frontend
 
-**Cohérence.** Mêmes liens de navigation (même ordre), même pied de page et même charte noir / or sur toutes les pages. Aucun style inline : tout passe par des classes. Les règles répétées sont dans `common.css`.
+**Cohérence.** Mêmes liens de navigation (même ordre : Accueil, Quiz, Programmes, Vidéos, Abonnements, Contact, Connexion), même pied de page et même charte noir / or sur toutes les pages. Aucun style inline : tout passe par des classes. Les règles répétées sont dans `common.css`.
 
 **Responsive.** `box-sizing: border-box` global, champs fluides, titres en `clamp()`, grille Bootstrap.
 
 **Accessibilité (RGAA).**
-
 - Contrastes : texte noir sur fond or (≈ 8:1), placeholders éclaircis (critère 3.2).
 - Vidéo d'arrière-plan avec bouton pause/lecture, non lancée en mode « mouvement réduit » (critères 4.10, 13.8).
 - Chaque champ a un `<label>` visible et un `autocomplete` ; erreurs liées par `aria-describedby` / `aria-invalid` (11.1, 11.10, 11.13).
@@ -129,7 +134,6 @@ Les schémas (images et fichiers sources) sont dans [`docs/schemas/`](docs/schem
 **SEO et poids.** Balises sémantiques, title et description uniques, canonical, Open Graph, schema.org. `sitemap.xml` et `robots.txt` ; la page de connexion est en `noindex` et absente du sitemap. Images redimensionnées, `loading="lazy"`. Vidéo en `preload="none"`, lancée seulement sur grand écran.
 
 **JavaScript.**
-
 - `validation.js` : validation par expressions régulières avec messages d'erreur clairs, et envoi des formulaires avec `fetch` sans recharger la page.
 - `accueil.js` : calculateur IMC / besoins (formule de Mifflin-St Jeor) avec graphique **Chart.js**, pour éviter de coder à la main un graphique adaptable et accessible.
 

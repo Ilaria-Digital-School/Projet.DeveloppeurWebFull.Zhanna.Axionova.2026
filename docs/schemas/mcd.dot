@@ -26,7 +26,14 @@ graph MCD {
     <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
       <TR><TD BGCOLOR="#1f2937"><FONT COLOR="white"><B>PROGRAMME</B></FONT></TD></TR>
       <TR><TD ALIGN="LEFT"><U>id_programme</U></TD></TR><HR/>
-      <TR><TD ALIGN="LEFT">slug<BR ALIGN="LEFT"/>titre<BR ALIGN="LEFT"/>description<BR ALIGN="LEFT"/>image<BR ALIGN="LEFT"/></TD></TR>
+      <TR><TD ALIGN="LEFT">slug<BR ALIGN="LEFT"/>titre<BR ALIGN="LEFT"/>description<BR ALIGN="LEFT"/>contenu<BR ALIGN="LEFT"/>image<BR ALIGN="LEFT"/>duree_semaines<BR ALIGN="LEFT"/>niveau<BR ALIGN="LEFT"/></TD></TR>
+    </TABLE>>];
+
+  VIDEO [shape=plain, label=<
+    <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="4">
+      <TR><TD BGCOLOR="#1f2937"><FONT COLOR="white"><B>VIDEO</B></FONT></TD></TR>
+      <TR><TD ALIGN="LEFT"><U>id_video</U></TD></TR><HR/>
+      <TR><TD ALIGN="LEFT">titre<BR ALIGN="LEFT"/>description<BR ALIGN="LEFT"/>youtube_id<BR ALIGN="LEFT"/></TD></TR>
     </TABLE>>];
 
   FORMULE [shape=plain, label=<
@@ -57,9 +64,10 @@ graph MCD {
   SOUSCRIRE [label="SOUSCRIRE\n─────────\ndate_debut\ndate_fin\nstatut"];
   ENVOYER   [label="ENVOYER"];
   REALISER  [label="REALISER"];
+  PUBLIER   [label="PUBLIER"];
 
   // ---------- Liaisons et cardinalités (lues côté entité) ----------
-  CHOISIR -- UTILISATEUR    [headlabel="0,1", labelangle=-45, labeldistance=2.6];
+  CHOISIR -- UTILISATEUR    [headlabel="0,1", labelangle=-80, labeldistance=3.4];
   CHOISIR -- OBJECTIF       [headlabel="0,n"];
 
   CIBLER  -- PROGRAMME      [headlabel="1,1"];
@@ -72,5 +80,8 @@ graph MCD {
   ENVOYER -- UTILISATEUR     [headlabel="0,n", labelangle=-60, labeldistance=3.0];
 
   REALISER -- BILAN          [headlabel="0,1"];
-  REALISER -- UTILISATEUR    [headlabel="0,n", labelangle=-30, labeldistance=2.6];
+  REALISER -- UTILISATEUR    [headlabel="0,n", labelangle=30, labeldistance=2.6];
+
+  PUBLIER -- VIDEO           [headlabel="0,1"];
+  PUBLIER -- UTILISATEUR     [headlabel="0,n", labelangle=20, labeldistance=3.4];
 }

@@ -1,7 +1,7 @@
 flowchart LR
     subgraph FRONT["FRONTEND  (navigateur)"]
         direction TB
-        P["pages HTML<br/>index · connexion · programmes<br/>programme · admin · contact"]
+        P["pages HTML<br/>index · connexion · programmes<br/>programme · videos · admin · contact"]
         AU["auth.js<br/>jeton JWT + menu"]
         V["validation.js<br/>regex + fetch"]
         PR["programmes.js · programme.js<br/>admin.js"]
@@ -13,11 +13,11 @@ flowchart LR
     subgraph BACK["BACKEND  Node.js + Express  (backend/src)"]
         direction TB
         S["server.js + app.js<br/>CORS · limite d'envois · erreurs"]
-        R["routes/<br/>auth · programmes · objectifs · contact"]
+        R["routes/<br/>auth · admin · programmes · videos<br/>objectifs · contact"]
         MW["middlewares/<br/>authentifier (jeton) · exigerAdmin"]
         C["controllers/"]
         U["utils/<br/>password (bcrypt) · token (JWT) · validators"]
-        M["models/<br/>user · programme · objectif · contact"]
+        M["models/<br/>user · programme · video<br/>objectif · contact"]
         S --> R --> MW --> C
         C --> U
         C --> M
