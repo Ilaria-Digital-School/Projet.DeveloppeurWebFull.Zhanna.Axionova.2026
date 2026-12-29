@@ -99,6 +99,18 @@ CREATE TABLE IF NOT EXISTS bilans (
     created_at      TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
+-- Vidéos YouTube de la page Vidéos (gérées depuis l'espace admin).
+-- On ne garde que l'identifiant de la vidéo (11 caractères, ex. aqz-KE-bpKQ), jamais une adresse complète :
+-- la page fabrique elle-même l'adresse d'intégration, donc on ne peut pas y glisser une adresse piégée.
+CREATE TABLE IF NOT EXISTS videos (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    titre       TEXT NOT NULL,
+    description TEXT NOT NULL DEFAULT '',
+    youtube_id  TEXT NOT NULL UNIQUE CHECK (length(youtube_id) = 11),
+    created_by  INTEGER REFERENCES utilisateurs(id) ON DELETE SET NULL,
+    created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
 -- Index : accélèrent les recherches les plus fréquentes
 CREATE INDEX IF NOT EXISTS idx_messages_contact_statut   ON messages_contact (statut);
 CREATE INDEX IF NOT EXISTS idx_souscriptions_utilisateur ON souscriptions (utilisateur_id);

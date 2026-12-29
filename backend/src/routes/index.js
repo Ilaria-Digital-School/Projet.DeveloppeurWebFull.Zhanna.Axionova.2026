@@ -10,7 +10,9 @@ function creerRoutes(limiteurs) {
     router.use(require('./contact.routes'));
     router.use(require('./objectifs.routes'));
     router.use(require('./programmes.routes'));
+    router.use(require('./videos.routes'));
     router.use('/auth', require('./auth.routes')(limiteurs));
+    router.use('/admin', require('./admin.routes'));
     return router;
 }
 

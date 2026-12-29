@@ -37,7 +37,7 @@ function createApp(options = {}) {
     // (ex. site sur le port 5500, API sur le port 3000). Le jeton passe dans l'en-tête Authorization.
     api.use(cors({
         origin: config.corsOrigin === '*' ? '*' : config.corsOrigin.split(','),
-        methods: ['GET', 'POST', 'OPTIONS'],
+        methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
         allowedHeaders: ['Content-Type', 'Authorization'],
         maxAge: 600,
     }));

@@ -325,9 +325,9 @@ test('texte avec du HTML : stocké tel quel (l\'affichage le neutralise avec tex
 });
 
 test('méthodes non prévues : 405 avec Allow', async () => {
-    const r = await appeler('DELETE', '/api/programmes/1');
+    const r = await appeler('PATCH', '/api/programmes/1', { corps: {} });
     assert.equal(r.status, 405);
-    assert.equal(r.headers.get('allow'), 'GET');
+    assert.equal(r.headers.get('allow'), 'GET, PUT, DELETE');
     const r2 = await appeler('GET', '/api/auth/login');
     assert.equal(r2.status, 405);
     assert.equal(r2.headers.get('allow'), 'POST');

@@ -52,4 +52,36 @@ function definirRole(id, role) {
     getDb().prepare('UPDATE utilisateurs SET role = ? WHERE id = ?').run(role, id);
 }
 
-module.exports = { create, findByEmail, findById, versPublic, definirRole };
+/** Tous les comptes, les plus anciens d'abord (pour le tableau de bord admin). */
+function findAll() {
+    return getDb().prepare(`${SELECT} ORDER BY u.id`).all().map((l) => ({ ...l }));
+}
+
+/**
+ * Modifie un compte. Le mot de passe (empreinte) n'est changé que si `motDePasseHash` est fourni.
+ * @throws {DoublonError} si le nouvel email est déjà pris
+ */
+function update(id, { prenom, email, role, objectifId = null, motDePasseHash }) {
+    try {
+        if (motDePasseHash) {
+            getDb()
+                .prepare('UPDATE utilisateurs SET prenom = ?, email = ?, role = ?, objectif_id = ?, mot_de_passe_hash = ? WHERE id = ?')
+                .run(prenom, email, role, objectifId, motDePasseHash, id);
+        } else {
+            getDb()
+                .prepare('UPDATE utilisateurs SET prenom = ?, email = ?, role = ?, objectif_id = ? WHERE id = ?')
+                .run(prenom, email, role, objectifId, id);
+        }
+    } catch (erreur) {
+        if (estDoublon(erreur)) throw new DoublonError('email');
+        throw erreur;
+    }
+    return findById(id);
+}
+
+/** Supprime un compte. Retourne true si un compte a été supprimé. */
+function remove(id) {
+    return getDb().prepare('DELETE FROM utilisateurs WHERE id = ?').run(id).changes > 0;
+}
+
+module.exports = { create, findByEmail, findById, findAll, update, remove, versPublic, definirRole };

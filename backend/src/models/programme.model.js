@@ -63,4 +63,26 @@ function create({ slug, titre, description, contenu, image, dureeSemaines, nivea
     }
 }
 
-module.exports = { findAll, findById, findBySlug, create };
+/**
+ * Modifie un programme. Son adresse (slug) ne change pas : les liens déjà partagés continuent de marcher.
+ * Retourne le programme à jour, ou null s'il n'existe pas.
+ */
+function update(id, { titre, description, contenu, image, dureeSemaines, niveau, objectifId }) {
+    const info = getDb()
+        .prepare(`UPDATE programmes SET titre = ?, description = ?, contenu = ?, image = ?,
+                  duree_semaines = ?, niveau = ?, objectif_id = ? WHERE id = ?`)
+        .run(titre, description, contenu, image, dureeSemaines, niveau, objectifId, id);
+    return info.changes > 0 ? findById(id) : null;
+}
+
+/** Supprime un programme. Retourne true si un programme a été supprimé. */
+function remove(id) {
+    return getDb().prepare('DELETE FROM programmes WHERE id = ?').run(id).changes > 0;
+}
+
+/** Vrai si un AUTRE programme (id différent) utilise déjà cette adresse. */
+function slugPrisParUnAutre(slug, id) {
+    return Boolean(getDb().prepare('SELECT 1 FROM programmes WHERE slug = ? AND id <> ?').get(slug, id));
+}
+
+module.exports = { findAll, findById, findBySlug, create, update, remove, slugPrisParUnAutre };

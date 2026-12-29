@@ -61,4 +61,46 @@ function creer(req, res) {
     res.status(201).json({ success: true, message: 'Programme ajouté.', data: { programme } });
 }
 
-module.exports = { lister, detail, creer };
+/** Retrouve le programme visé par :ref (numéro obligatoire pour modifier / supprimer), sinon 404. */
+function chargerProgramme(req) {
+    if (!/^\d{1,9}$/.test(req.params.ref)) throw new HttpError(404, 'Programme introuvable.');
+    const programme = ProgrammeModel.findById(Number(req.params.ref));
+    if (!programme) throw new HttpError(404, 'Programme introuvable.');
+    return programme;
+}
+
+/** PUT /api/programmes/:id   (administrateur) : remplace les informations du programme. */
+function modifier(req, res) {
+    const cible = chargerProgramme(req);
+    const { valide, erreurs, valeurs } = validerProgramme(req.body);
+    if (!valide) throw new HttpError(400, 'Certains champs sont invalides.', erreurs);
+
+    const objectif = ObjectifModel.findByCode(valeurs.objectif);
+    if (!objectif) throw new HttpError(400, 'Certains champs sont invalides.', { objectif: 'Objectif inconnu.' });
+
+    // L'adresse (slug) du programme ne change pas, mais on refuse un titre qui ressemblerait
+    // trop à celui d'un autre programme (même adresse une fois transformé).
+    if (ProgrammeModel.slugPrisParUnAutre(creerSlug(valeurs.titre), cible.id)) {
+        throw new HttpError(409, 'Un programme avec ce titre existe déjà.', { titre: 'Un programme avec ce titre existe déjà.' });
+    }
+
+    const programme = ProgrammeModel.update(cible.id, {
+        titre: valeurs.titre,
+        description: valeurs.description,
+        contenu: valeurs.contenu,
+        image: valeurs.image,
+        dureeSemaines: valeurs.duree_semaines,
+        niveau: valeurs.niveau,
+        objectifId: objectif.id,
+    });
+    res.json({ success: true, message: 'Programme modifié.', data: { programme } });
+}
+
+/** DELETE /api/programmes/:id   (administrateur) */
+function supprimer(req, res) {
+    const cible = chargerProgramme(req);
+    ProgrammeModel.remove(cible.id);
+    res.json({ success: true, message: 'Programme supprimé.' });
+}
+
+module.exports = { lister, detail, creer, modifier, supprimer };

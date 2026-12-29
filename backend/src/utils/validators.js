@@ -234,7 +234,138 @@ function validerProgramme(donnees) {
     return { valide: Object.keys(erreurs).length === 0, erreurs, valeurs };
 }
 
+// ------------------------------------------------------------------
+// Gestion des utilisateurs par l'administrateur
+// ------------------------------------------------------------------
+
+const ROLES = ['client', 'admin'];
+
+/**
+ * Valide la création ou la modification d'un compte par un administrateur.
+ * @param {object} donnees
+ * @param {{creation: boolean}} options  à la création le mot de passe est obligatoire ;
+ *   à la modification il est facultatif (vide = on garde l'ancien).
+ */
+function validerUtilisateurAdmin(donnees, { creation }) {
+    const erreurs = {};
+    const valeurs = {};
+
+    if (typeof donnees.prenom !== 'string' || nettoyer(donnees.prenom) === '') {
+        erreurs.prenom = 'Le prénom est obligatoire.';
+    } else {
+        valeurs.prenom = nettoyer(donnees.prenom);
+        if (!REGEX_NOM.test(valeurs.prenom)) {
+            erreurs.prenom = 'Entre 2 et 50 lettres (espaces, apostrophes et tirets autorisés).';
+        }
+    }
+
+    validerEmail(donnees.email, erreurs, valeurs);
+
+    if (!ROLES.includes(donnees.role)) {
+        erreurs.role = `Rôle invalide (valeurs acceptées : ${ROLES.join(', ')}).`;
+    } else {
+        valeurs.role = donnees.role;
+    }
+
+    const mdp = donnees.motdepasse;
+    if (mdp === undefined || mdp === null || mdp === '') {
+        if (creation) erreurs.motdepasse = 'Le mot de passe est obligatoire.';
+    } else if (typeof mdp !== 'string' || !REGEX_MOTDEPASSE.test(mdp)) {
+        erreurs.motdepasse = 'Entre 8 et 64 caractères, avec au moins une lettre et un chiffre.';
+    } else if (Buffer.byteLength(mdp, 'utf8') > MOTDEPASSE_OCTETS_MAX) {
+        erreurs.motdepasse = 'Mot de passe trop long (évite les caractères spéciaux en grand nombre).';
+    } else {
+        valeurs.motdepasse = mdp;
+    }
+
+    if (donnees.objectif !== undefined && donnees.objectif !== null && donnees.objectif !== '') {
+        if (typeof donnees.objectif !== 'string' || !REGEX_CODE.test(donnees.objectif)) {
+            erreurs.objectif = 'Objectif invalide.';
+        } else {
+            valeurs.objectif = donnees.objectif;
+        }
+    }
+
+    return { valide: Object.keys(erreurs).length === 0, erreurs, valeurs };
+}
+
+// ------------------------------------------------------------------
+// Vidéos YouTube
+// ------------------------------------------------------------------
+
+const REGEX_YOUTUBE_ID = /^[A-Za-z0-9_-]{11}$/;
+const HOTES_YOUTUBE = ['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtube-nocookie.com', 'www.youtube-nocookie.com'];
+const VIDEO_TITRE_MIN = 3, VIDEO_TITRE_MAX = 100, VIDEO_DESCRIPTION_MAX = 300;
+
+/**
+ * Trouve l'identifiant d'une vidéo YouTube à partir de ce que la personne a collé :
+ * soit l'identifiant seul (11 caractères), soit une adresse YouTube
+ * (watch?v=..., youtu.be/..., /embed/..., /shorts/...).
+ * Retourne l'identifiant, ou null si ce n'est pas une vidéo YouTube reconnue.
+ */
+function extraireYoutubeId(entree) {
+    if (typeof entree !== 'string') return null;
+    const texte = nettoyer(entree);
+    if (REGEX_YOUTUBE_ID.test(texte)) return texte;
+
+    let adresse;
+    try {
+        adresse = new URL(texte);
+    } catch {
+        return null;
+    }
+    if (adresse.protocol !== 'https:' && adresse.protocol !== 'http:') return null;
+    const hote = adresse.hostname.toLowerCase();
+
+    let candidat = null;
+    if (hote === 'youtu.be' || hote === 'www.youtu.be') {
+        candidat = adresse.pathname.split('/')[1];
+    } else if (HOTES_YOUTUBE.includes(hote)) {
+        const morceaux = adresse.pathname.split('/').filter(Boolean);
+        if (morceaux[0] === 'watch') candidat = adresse.searchParams.get('v');
+        else if (['embed', 'shorts', 'live', 'v'].includes(morceaux[0])) candidat = morceaux[1];
+    }
+    return candidat && REGEX_YOUTUBE_ID.test(candidat) ? candidat : null;
+}
+
+/** Valide l'ajout ou la modification d'une vidéo (champs : titre, description, url). */
+function validerVideo(donnees) {
+    const erreurs = {};
+    const valeurs = {};
+
+    if (typeof donnees.titre !== 'string' || nettoyer(donnees.titre) === '') {
+        erreurs.titre = 'Le titre est obligatoire.';
+    } else {
+        valeurs.titre = nettoyer(donnees.titre);
+        if (valeurs.titre.length < VIDEO_TITRE_MIN || valeurs.titre.length > VIDEO_TITRE_MAX) {
+            erreurs.titre = `Le titre doit contenir entre ${VIDEO_TITRE_MIN} et ${VIDEO_TITRE_MAX} caractères.`;
+        }
+    }
+
+    if (donnees.description === undefined || donnees.description === null) {
+        valeurs.description = '';
+    } else if (typeof donnees.description !== 'string') {
+        erreurs.description = 'La description doit être un texte.';
+    } else {
+        valeurs.description = nettoyer(donnees.description);
+        if (valeurs.description.length > VIDEO_DESCRIPTION_MAX) {
+            erreurs.description = `La description ne doit pas dépasser ${VIDEO_DESCRIPTION_MAX} caractères.`;
+        }
+    }
+
+    if (typeof donnees.url !== 'string' || nettoyer(donnees.url) === '') {
+        erreurs.url = "L'adresse de la vidéo YouTube est obligatoire.";
+    } else {
+        const id = extraireYoutubeId(donnees.url);
+        if (!id) erreurs.url = 'Adresse YouTube non reconnue (exemple : https://www.youtube.com/watch?v=aqz-KE-bpKQ).';
+        else valeurs.youtube_id = id;
+    }
+
+    return { valide: Object.keys(erreurs).length === 0, erreurs, valeurs };
+}
+
 module.exports = {
     validerContact, validerInscription, validerConnexion, validerProgramme, creerSlug,
+    validerUtilisateurAdmin, validerVideo, extraireYoutubeId, ROLES,
     SUJETS, NIVEAUX, MESSAGE_MIN, MESSAGE_MAX,
 };
